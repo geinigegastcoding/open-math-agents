@@ -60,10 +60,8 @@ lemma two_ne : (2 : ℚ⟦X⟧) ≠ 0 := by
 lemma root_ode : (1 + X) * (1 - 3 * X) * d⁄dX ℚ rootSeries + (1 + 3 * X) * rootSeries = 0 := by
   have h := congrArg (d⁄dX ℚ) root_sq
   simp only [Derivation.leibniz, smul_eq_mul, map_add, map_sub, derivative_X, d_one, d_three] at h
-  have h2 : (2 : ℚ⟦X⟧) * ((1 + X) * (1 - 3 * X) * d⁄dX ℚ rootSeries + (1 + 3 * X) * rootSeries)
-      = 0 := by
-    linear_combination (-2 * d⁄dX ℚ rootSeries) * root_sq + rootSeries * h
-  exact (mul_eq_zero.mp h2).resolve_left two_ne
+  apply mul_left_cancel₀ two_ne
+  linear_combination (-2 * d⁄dX ℚ rootSeries) * root_sq + rootSeries * h
 
 /-- The differential equation satisfied by the generating function. -/
 lemma gen_ode :
@@ -74,12 +72,8 @@ lemma gen_ode :
   have h := root_ode
   rw [root_eq] at h
   simp only [Derivation.leibniz, smul_eq_mul, map_add, map_sub, derivative_X, d_one, d_two] at h
-  have h2 : (2 : ℚ⟦X⟧) * (generatingSeries - 3 * (X * generatingSeries) +
-      3 * (X ^ 2 * generatingSeries) + 3 * (X ^ 3 * generatingSeries) +
-      X * d⁄dX ℚ generatingSeries - 3 * (X ^ 2 * d⁄dX ℚ generatingSeries) -
-      X ^ 3 * d⁄dX ℚ generatingSeries + 3 * (X ^ 4 * d⁄dX ℚ generatingSeries) - (1 + X)) = 0 := by
-    linear_combination (-1 : ℚ⟦X⟧) * h
-  exact sub_eq_zero.mp ((mul_eq_zero.mp h2).resolve_left two_ne)
+  apply mul_left_cancel₀ two_ne
+  linear_combination (-1 : ℚ⟦X⟧) * h
 
 lemma coeff_three_mul (n : ℕ) (f : ℚ⟦X⟧) : coeff n ((3 : ℚ⟦X⟧) * f) = 3 * coeff n f := by
   rw [show (3 : ℚ⟦X⟧) = C (3 : ℚ) from (map_ofNat C 3).symm, coeff_C_mul]

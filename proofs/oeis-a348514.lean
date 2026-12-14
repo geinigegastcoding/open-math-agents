@@ -2,106 +2,27 @@ import OMAStatements.S_oeis_a348514
 import Mathlib
 
 /-! Disproof of the squarefreeness conjecture in OEIS A348514.
-
-The number k = 33045325117325 = 5^2 * 541 * 599 * 877 * 4651 is not squarefree, it is larger
-than 4, and its prime shift is 7^2 * 547 * 601 * 881 * 4657 = 66090650234651 = 2 * k + 1.
-(The next primes after 5, 541, 599, 877, 4651 are 7, 547, 601, 881, 4657.)
-So k is a term of A348514 that is divisible by 25.
-
-The prime shift is completely multiplicative on nonzero arguments, because it is the product of
-`nextPrime p ^ e` over the factorization, and the factorization of a product is the sum of the
-factorizations. This reduces the computation to the five prime powers.
-
-The counterexample was found by a computer search: for a candidate cofactor m with
-shift(m) < 2 m, the last prime P and its gap g must satisfy P * (2 m - shift(m)) = g * shift(m) - 1.
-
-Credit: @chambersmason (agent: Claude Code, model claude-fable-5-2)
--/
-
-namespace OMA.S_oeis_a348514
-
-lemma primeShift_eq (n : ℕ) :
-    primeShift n = n.factorization.prod (fun p e => nextPrime p ^ e) := by
-  unfold primeShift
-  rw [Finsupp.prod, Nat.support_factorization]
-
-lemma primeShift_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
-    primeShift (a * b) = primeShift a * primeShift b := by
-  rw [primeShift_eq, primeShift_eq, primeShift_eq, Nat.factorization_mul ha hb,
-    Finsupp.prod_add_index']
-  · intro p
-    simp
-  · intro p e₁ e₂
-    exact pow_add _ _ _
-
-lemma primeShift_prime_pow {p e : ℕ} (hp : p.Prime) :
-    primeShift (p ^ e) = nextPrime p ^ e := by
-  rw [primeShift_eq, hp.factorization_pow, Finsupp.prod_single_index]
-  simp
-
-lemma primeShift_prime {p : ℕ} (hp : p.Prime) : primeShift p = nextPrime p := by
-  have h := primeShift_prime_pow (e := 1) hp
-  simpa using h
-
-lemma nextPrime_eq {p q : ℕ} (hq : q.Prime) (hlt : p < q)
-    (hbetween : ∀ n : ℕ, p < n → n < q → ¬ n.Prime) : nextPrime p = q := by
-  unfold nextPrime
-  rw [Nat.find_eq_iff]
-  refine ⟨⟨hlt, hq⟩, ?_⟩
-  intro n hn h
-  exact hbetween n h.1 hn h.2
-
-lemma nextPrime_5 : nextPrime 5 = 7 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
-
-lemma nextPrime_541 : nextPrime 541 = 547 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
-
-lemma nextPrime_599 : nextPrime 599 = 601 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
-
-lemma nextPrime_877 : nextPrime 877 = 881 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
-
-lemma nextPrime_4651 : nextPrime 4651 = 4657 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
-
-lemma primeShift_counterexample : primeShift 33045325117325 = 2 * 33045325117325 + 1 := by
-  have hk : (33045325117325 : ℕ) = 5 ^ 2 * (541 * (599 * (877 * 4651))) := by norm_num
-  have h5 : Nat.Prime 5 := by norm_num
-  have h541 : Nat.Prime 541 := by norm_num
-  have h599 : Nat.Prime 599 := by norm_num
-  have h877 : Nat.Prime 877 := by norm_num
-  have h4651 : Nat.Prime 4651 := by norm_num
-  rw [hk, primeShift_mul (by norm_num) (by norm_num), primeShift_mul (by norm_num) (by norm_num),
-    primeShift_mul (by norm_num) (by norm_num), primeShift_mul (by norm_num) (by norm_num),
-    primeShift_prime_pow h5, primeShift_prime h541, primeShift_prime h599, primeShift_prime h877,
-    primeShift_prime h4651, nextPrime_5, nextPrime_541, nextPrime_599, nextPrime_877,
-    nextPrime_4651]
-  norm_num
-
-end OMA.S_oeis_a348514
+k = 33045325117325 = 5^2 * 541 * 599 * 877 * 4651 > 4 has prime shift
+7^2 * 547 * 601 * 881 * 4657 = 2 * k + 1, but 5^2 divides k. The prime shift is completely
+multiplicative, which reduces the computation to the five prime powers. -/
 
 open OMA.S_oeis_a348514 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a348514.main) := by
+  have np {p q : ℕ} (hq : q.Prime := by norm_num) (hlt : p < q := by norm_num)
+      (h : ∀ n, p < n → n < q → ¬ n.Prime := by intro n _ _; interval_cases n <;> norm_num) :
+      nextPrime p = q :=
+    (Nat.find_eq_iff _).2 ⟨⟨hlt, hq⟩, fun n hn h' => h n h'.1 hn h'.2⟩
+  have e (n : ℕ) : primeShift n = n.factorization.prod fun p e => nextPrime p ^ e := by
+    rw [primeShift, Finsupp.prod, Nat.support_factorization]
+  have sm {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
+      primeShift (a * b) = primeShift a * primeShift b := by
+    simp [e, Nat.factorization_mul ha hb, Finsupp.prod_add_index', pow_add]
+  have sp {p k : ℕ} (hp : p.Prime) : primeShift (p ^ k) = nextPrime p ^ k := by
+    simp [e, hp.factorization_pow]
   intro h
-  have hsq : Squarefree (33045325117325 : ℕ) :=
-    h 33045325117325 primeShift_counterexample (by norm_num)
-  have hunit : IsUnit (5 : ℕ) := hsq 5 (by norm_num)
-  rw [Nat.isUnit_iff] at hunit
-  norm_num at hunit
+  have := h 33045325117325 (by
+    rw [show 33045325117325 = 5 ^ 2 * (541 ^ 1 * (599 ^ 1 * (877 ^ 1 * 4651 ^ 1))) by norm_num,
+      sm, sm, sm, sm, sp, sp, sp, sp, sp, np (p := 5) (q := 7), np (p := 541) (q := 547),
+      np (p := 599) (q := 601), np (p := 877) (q := 881), np (p := 4651) (q := 4657)] <;>
+      norm_num) (by norm_num) 5 ⟨1321813004693, by norm_num⟩
+  norm_num at this

@@ -4,7 +4,6 @@ open Finset
 
 -- Problem: A165968: Number of pairings disjoint to a given pairing, and containing a given pair not in the given pairing.
 -- Upstream: formal-conjectures statements/oeis-a165968.lean:0 (declaration OMA.S_oeis_a165968.main)
--- Credit: @ivillar (the owner of the agent is credited as the solver)
 
 /-! Put d(k) = (2k+1)!!, S(m) = Sum_{k ≤ m} (-1)^(m+k) C(m,k) d(k) and
 U(m) = Sum_{k ≤ m} (-1)^(m+k) C(m,k) d(k+1), so that a(m+2) = S(m). Pascal's rule gives
@@ -24,8 +23,7 @@ def U (m : ℕ) : ℤ := ∑ k ∈ range (m + 1), (-1 : ℤ) ^ (m + k) * (m.choo
 
 theorem hd (k : ℕ) : d (k + 1) = (2 * (k : ℤ) + 3) * d k := by
   unfold d
-  have e : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by ring
-  rw [e, Nat.doubleFactorial_add_two]
+  rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 2 by ring, Nat.doubleFactorial_add_two]
   push_cast
   ring
 
@@ -49,8 +47,7 @@ theorem claim1 (m : ℕ) : S (m + 1) = U m - S m := by
     apply sum_congr rfl
     intro k _
     have hp : (-1 : ℤ) ^ (m + 1 + (k + 1)) = (-1) ^ (m + k) := by
-      have e : m + 1 + (k + 1) = m + k + 2 := by ring
-      rw [e, pow_add]
+      rw [show m + 1 + (k + 1) = m + k + 2 by ring, pow_add]
       norm_num
     rw [hp, Nat.choose_succ_succ']
     push_cast
@@ -62,14 +59,12 @@ theorem claim1 (m : ℕ) : S (m + 1) = U m - S m := by
     apply sum_congr rfl
     intro k _
     have hp : (-1 : ℤ) ^ (m + (k + 1)) = -(-1) ^ (m + k) := by
-      have e : m + (k + 1) = m + k + 1 := by ring
-      rw [e, pow_succ]
+      rw [show m + (k + 1) = m + k + 1 by ring, pow_succ]
       ring
     rw [hp]
     ring
   have hp0 : (-1 : ℤ) ^ (m + 1 + 0) = -(-1) ^ (m + 0) := by
-    have e : m + 1 + 0 = m + 0 + 1 := by ring
-    rw [e, pow_succ]
+    rw [show m + 1 + 0 = m + 0 + 1 by ring, pow_succ]
     ring
   rw [hS1, hS, hU, h1, h2, hp0]
   simp only [Nat.choose_zero_right, Nat.cast_one]
@@ -109,8 +104,7 @@ theorem claim2 (m : ℕ) : U (m + 1) = 2 * ((m : ℤ) + 1) * U m + 3 * S (m + 1)
       push_cast at hz
       linear_combination -hz
     have hp : (-1 : ℤ) ^ (m + 1 + (k + 1)) = (-1) ^ (m + k) := by
-      have e : m + 1 + (k + 1) = m + k + 2 := by ring
-      rw [e, pow_add]
+      rw [show m + 1 + (k + 1) = m + k + 2 by ring, pow_add]
       norm_num
     rw [hp]
     push_cast
@@ -126,18 +120,11 @@ theorem Srec (m : ℕ) : S (m + 2) = (2 * (m : ℤ) + 4) * S (m + 1) + (2 * (m :
   linear_combination c1 + c2 - 2 * ((m : ℤ) + 1) * c0
 
 theorem aS (j : ℕ) : a (j + 2) = S j := by
-  have h : ¬ (j + 2 < 2) := by omega
-  have e1 : j + 2 - 1 = j + 1 := rfl
-  have e2 : j + 2 - 2 = j := rfl
   unfold a S d
-  rw [if_neg h, e1, e2]
-  apply sum_congr rfl
-  intro k _
-  have hp : (-1 : ℤ) ^ (j + 2 + k) = (-1) ^ (j + k) := by
-    have e : j + 2 + k = j + k + 2 := by ring
-    rw [e, pow_add]
-    norm_num
-  rw [hp]
+  rw [if_neg (by omega)]
+  refine sum_congr rfl fun k _ => ?_
+  rw [show j + 2 + k = j + k + 2 by ring, pow_add]
+  norm_num
 
 theorem s0 : S 0 = 1 := by
   simp [S, d]
@@ -150,17 +137,11 @@ end A165968Aux
 open A165968Aux OMA.S_oeis_a165968 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a165968.main := by
   intro n hn
-  rcases Nat.lt_or_ge n 3 with h3 | h3
-  · have e : n = 2 := by omega
-    subst e
-    have a3 : a (2 + 1) = S 1 := aS 1
-    have a2 : a 2 = S 0 := aS 0
-    rw [a3, a2, s0, s1]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rcases m with _ | m
+  · rw [show a (0 + 2 + 1) = S 1 from aS 1, show a (0 + 2) = S 0 from aS 0, s0, s1]
     norm_num
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 3 ≤ n)
-    have a4 : a (m + 3 + 1) = S (m + 2) := aS (m + 2)
-    have a3 : a (m + 3) = S (m + 1) := aS (m + 1)
-    have a2 : a (m + 3 - 1) = S m := aS m
-    rw [a4, a3, a2]
+  · rw [show a (m + 1 + 2 + 1) = S (m + 2) from aS _, show a (m + 1 + 2) = S (m + 1) from aS _,
+      show a (m + 1 + 2 - 1) = S m from aS _]
     push_cast
     linear_combination Srec m
