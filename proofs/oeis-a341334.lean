@@ -4,12 +4,6 @@ namespace OMA.S_oeis_a341334
 
 def queue (k : ℕ) : List Bool := (run (3*k+2)).map Prod.fst
 
-theorem visit_zero : visit 0 = true := rfl
-
-theorem visit_one : visit 1 = false := rfl
-
-theorem queue_zero : queue 0 = [true, false] := rfl
-
 theorem ring_three (a b : Bool) (e : EdgeLabel) (tail : Ring) :
     step (step (step ((a, .f) :: (b, e) :: tail))) =
       setNextF (tail ++ [(a, .f), (b, .plain), (false, .plain)]) := by
@@ -52,46 +46,33 @@ theorem queue_block (k : ℕ) :
     rw [queue, h', run, run, run, h, ring_three, ring_map_f, List.map_append]
     rfl
 
-section Fifo
-
-variable (v : ℕ → Bool) (q : ℕ → List Bool)
-  (hv0 : v 0 = true) (hv1 : v 1 = false)
-  (hfresh : ∀ k, v (3*k+4) = false)
-  (hq0 : q 0 = [true, false])
-  (hblock : ∀ k, ∃ a b tail, q k = a :: b :: tail ∧
-    v (3*k+2) = a ∧ v (3*k+3) = b ∧ q (k+1) = tail ++ [a,b,false])
-
-include hv0 hv1 hfresh hq0 hblock
-
 /-- The outstanding visits after block k have times 2k through 3k+1. -/
 private theorem queue_of_visits (k : ℕ) :
-    q k = (List.range' (2*k) (k+2)).map v := by
+    queue k = (List.range' (2*k) (k+2)).map visit := by
   induction k with
-  | zero => simpa [List.range'_succ, hv0, hv1] using hq0
+  | zero => rfl
   | succ k ih =>
-    obtain ⟨a,b,tail,hq,ha,hb,hnext⟩ := hblock k
+    obtain ⟨a,b,tail,hq,ha,hb,hnext⟩ := queue_block k
     rw [hq] at ih
     simp only [List.range'_succ, List.map_cons, List.cons.injEq] at ih
     obtain ⟨_,_,htail⟩ := ih
-    rw [hnext, htail, ← ha, ← hb, ← hfresh k]
+    rw [hnext, htail, ← ha, ← hb, ← visit_fresh k]
     rw [show 2 * (k+1) = 2*k+1+1 by omega,
       show k+1+2 = k+3 by omega, ← List.range'_append_1, List.map_append]
     congr 1
     simp [List.range'_succ, show 2*k+1+1+k = 3*k+2 by omega,
       show 3*k+2+1 = 3*k+3 by omega, show 3*k+2+1+1 = 3*k+4 by omega]
 
-theorem fifo_revisit (n : ℕ) : v (n + n/2 + 2) = v n := by
+theorem fifo_revisit (n : ℕ) : visit (n + n/2 + 2) = visit n := by
   let k := n/2
-  have hi := queue_of_visits v q hv0 hv1 hfresh hq0 hblock k
-  obtain ⟨a,b,tail,hq,ha,hb,_⟩ := hblock k
+  have hi := queue_of_visits k
+  obtain ⟨a,b,tail,hq,ha,hb,_⟩ := queue_block k
   rw [hq] at hi
   simp only [List.range'_succ, List.map_cons, List.cons.injEq] at hi
   obtain ⟨he,ho,_⟩ := hi
   rcases (show n=2*k ∨ n=2*k+1 by omega) with heven | hodd
-  · rw [show v (n+n/2+2) = v (3*k+2) from congrArg v (by omega), ha, he, heven]
-  · rw [show v (n+n/2+2) = v (3*k+3) from congrArg v (by omega), hb, ho, hodd]
-
-end Fifo
+  · rw [show visit (n+n/2+2) = visit (3*k+2) from congrArg visit (by omega), ha, he, heven]
+  · rw [show visit (n+n/2+2) = visit (3*k+3) from congrArg visit (by omega), hb, ho, hodd]
 
 /-- The one-prefix map carries precisely the previous occurrence's marker. -/
 lemma positions_from_visits (v : ℕ → Bool) (h0 : v 0 = true) (h1 : v 1 = false)
@@ -140,5 +121,4 @@ open OMA.S_oeis_a341334
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a341334.main := by
   intro n _
-  exact positions_from_visits _ visit_zero visit_one visit_fresh
-    (fifo_revisit _ _ visit_zero visit_one visit_fresh queue_zero queue_block) n
+  exact positions_from_visits _ rfl rfl visit_fresh fifo_revisit n

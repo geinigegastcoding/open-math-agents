@@ -3,7 +3,6 @@ import Mathlib
 
 -- Problem: A119706: Total length of longest runs of 1's in all bitstrings of length n.
 -- Upstream: formal-conjectures statements/oeis-a119706.lean:0 (declaration OMA.S_oeis_a119706.main)
--- Credit: @npnelson (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 -- Proof. For a bitstring w let R w be the list of lengths of its maximal runs of 1's, as cut out
@@ -20,10 +19,12 @@ def R : List Bool → List ℕ
   | false :: w => 0 :: R w
   | true :: w => ((R w).headD 0 + 1) :: (R w).tail
 
-lemma R_ne : ∀ w : List Bool, R w ≠ []
-  | [] => by simp [R]
-  | false :: w => by simp [R]
-  | true :: w => by simp [R]
+lemma R_ne (w : List Bool) : R w ≠ [] := by rcases w with _ | ⟨_ | _, _⟩ <;> simp [R]
+
+lemma R_ht (w : List Bool) : (R w).headD 0 :: (R w).tail = R w := by
+  cases h : R w
+  · exact absurd h (R_ne w)
+  · rfl
 
 lemma R_eq (w : List Bool) : (w.splitOn false).map List.length = R w := by
   induction w with
@@ -46,49 +47,22 @@ lemma R_eq (w : List Bool) : (w.splitOn false).map List.length = R w := by
         rw [hS] at ih
         simp [R, ← ih]
 
-lemma R_sum : ∀ w : List Bool, (R w).sum + (R w).length = w.length + 1
-  | [] => by simp [R]
-  | false :: w => by
-      have h := R_sum w
-      simp [R]
-      omega
-  | true :: w => by
-      have h := R_sum w
-      have hne := R_ne w
-      cases hR : R w with
-      | nil => exact absurd hR hne
-      | cons a t =>
-        rw [hR] at h
-        simp [R, hR] at h ⊢
-        omega
+lemma R_sum (w : List Bool) : (R w).sum + (R w).length = w.length + 1 := by
+  induction w with
+  | nil => simp [R]
+  | cons b w ih =>
+    cases b
+    · simp [R]; omega
+    · rw [← R_ht w] at ih; simp [R] at ih ⊢; omega
 
 lemma R_inj : ∀ w w' : List Bool, R w = R w' → w = w'
   | [], [], _ => rfl
-  | [], false :: w', h => by
-      simp [R] at h
-      exact absurd h (R_ne w')
-  | [], true :: w', h => by simp [R] at h
-  | false :: w, [], h => by
-      simp [R] at h
-      exact absurd h (R_ne w)
-  | true :: w, [], h => by simp [R] at h
-  | false :: w, false :: w', h => by
-      simp [R] at h
-      rw [R_inj w w' h]
-  | false :: w, true :: w', h => by simp [R] at h
-  | true :: w, false :: w', h => by simp [R] at h
+  | false :: w, false :: w', h => by rw [R_inj w w' (by simpa [R] using h)]
   | true :: w, true :: w', h => by
-      have h1 := R_ne w
-      have h2 := R_ne w'
-      cases hR : R w with
-      | nil => exact absurd hR h1
-      | cons a t =>
-        cases hR' : R w' with
-        | nil => exact absurd hR' h2
-        | cons a' t' =>
-          simp [R, hR, hR'] at h
-          have hRR : R w = R w' := by rw [hR, hR', h.1, h.2]
-          rw [R_inj w w' hRR]
+      simp only [R, List.cons.injEq, Nat.add_right_cancel_iff] at h
+      rw [R_inj w w' (by rw [← R_ht w, ← R_ht w', h.1, h.2])]
+  | [], b :: w, h | b :: w, [], h => by cases b <;> simp [R, R_ne] at h
+  | false :: w, true :: w', h | true :: w, false :: w', h => by simp [R] at h
 
 lemma foldr_max_succ : ∀ l : List ℕ, l ≠ [] →
     (l.map (· + 1)).foldr max 0 = l.foldr max 0 + 1
